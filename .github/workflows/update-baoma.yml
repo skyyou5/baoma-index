@@ -2,7 +2,7 @@ name: Update Baoma Index
 on:
   workflow_dispatch:
   schedule:
-    - cron: '17 9 * * 1-5'
+    - cron: '2-57/5 * * * *'
 permissions:
   contents: read
 concurrency: baoma-index
