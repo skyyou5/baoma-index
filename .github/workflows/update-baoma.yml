@@ -57,7 +57,23 @@ jobs:
           path: app-export
       - name: Publish mobile snapshot
         run: |
-          git add -- app-export/data.js
+          python3 - <<'PY'
+          from datetime import datetime, timezone
+          from pathlib import Path
+          import json
+          p = Path('app-export/data.js')
+          prefix = 'window.INDEX_DATA = '
+          d = json.loads(p.read_text(encoding='utf-8').strip()[len(prefix):].rstrip(';'))
+          h = Path('app-export/history.json')
+          rows = json.loads(h.read_text(encoding='utf-8')) if h.exists() else []
+          if not any(x['marketDate'] == d['marketDate'] for x in rows):
+              rows.append(dict(marketDate=d['marketDate'], scores=d['scores'], publishedAt=datetime.now(timezone.utc).isoformat()))
+          rows.sort(key=lambda x: x['marketDate'])
+          h.write_text(json.dumps(rows, indent=2)+'\n', encoding='utf-8')
+          d['history'] = rows[-120:]
+          p.write_text(prefix + json.dumps(d, ensure_ascii=False) + ';', encoding='utf-8')
+          PY
+          git add -- app-export/data.js app-export/history.json
           if git diff --cached --quiet; then exit 0; fi
           git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -m 'Update mobile index snapshot'
           git push origin HEAD:main
