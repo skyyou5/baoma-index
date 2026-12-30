@@ -1,0 +1,44 @@
+name: Update Baoma Index
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 9 * * 1-5'
+permissions:
+  contents: read
+concurrency: baoma-index
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      TZ: Asia/Shanghai
+      PYTHONUTF8: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: xzrd021/baoma-xiaobai-sanhu-zhishu
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python update_index.py
+      - name: Export aggregate scores only
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          d = json.loads(Path('data/latest.json').read_text(encoding='utf-8'))
+          if d.get('demoData') or not d['diagnostics']['freshSourceCount']:
+              raise SystemExit('No fresh community data')
+          def scores(o):
+              return {k: o[k] for k in ('baoma', 'novice', 'retail', 'composite')}
+          result = dict(marketDate=d['marketDate'], scores=scores(d['scores']), sectorIndices=[dict(name=s['name'], available=s['available'], scores=scores(s['scores']) if s['available'] else {}) for s in d['sectorIndices']])
+          Path('app-export').mkdir(exist_ok=True)
+          Path('app-export/data.js').write_text('window.INDEX_DATA = ' + json.dumps(result, ensure_ascii=False, allow_nan=False) + ';', encoding='utf-8')
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: baoma-index
+          path: app-export/data.js
+          if-no-files-found: error
+          retention-days: 14
