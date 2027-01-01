@@ -18,5 +18,15 @@
       "composite": 54
     },
     "publishedAt": "2026-12-31T08:03:39.408482+00:00"
+  },
+  {
+    "marketDate": "2027-01-01",
+    "scores": {
+      "baoma": 53,
+      "novice": 53,
+      "retail": 53,
+      "composite": 53
+    },
+    "publishedAt": "2027-01-01T09:47:59.374646+00:00"
   }
 ]
